@@ -1,0 +1,39 @@
+name: Build Genially audio
+
+on:
+  push:
+    paths:
+      - 'genially-audios/READY'
+
+permissions:
+  contents: write
+
+jobs:
+  build-audio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rebuild MP3 from chunks
+        shell: bash
+        run: |
+          if [ ! -f genially-audios/READY ]; then
+            echo "No READY marker; nothing to do."
+            exit 0
+          fi
+          cat genially-audios/chunk_* > genially-audios/audio_01.b64
+          base64 -d genially-audios/audio_01.b64 > genially-audios/audio_01_genially.mp3
+          rm -f genially-audios/audio_01.b64 genially-audios/chunk_* genially-audios/READY
+
+      - name: Commit generated audio
+        shell: bash
+        run: |
+          if [ ! -f genially-audios/audio_01_genially.mp3 ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add genially-audios/
+          git commit -m "Add Genially audio 01" || exit 0
+          git push
